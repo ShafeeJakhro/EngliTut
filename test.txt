@@ -1,0 +1,45 @@
+Here are test cases organized by what you're testing:
+________________________________________
+Basic functionality — Practice Mode
+Say these one by one, check that the correction is spoken back clearly:
+1.	"I goes to school every day."
+2.	"She don't know the answer."
+3.	"He have two brothers."
+4.	"Yesterday I go to the market."
+5.	"They was playing cricket."
+6.	"I am knowing him since three years."
+7.	"She is more better than him."
+8.	"Please give me informations."
+________________________________________
+Basic functionality — Learning Mode
+These have more mistakes so the feedback is richer:
+1.	"I did not went to school because I was not feeling good."
+2.	"He don't have no money in his pocket."
+3.	"Yesterday she buyed a new dress from market."
+4.	"We was waiting since two hours for the bus."
+5.	"He is very genius student in our class."
+6.	"I am having headache since morning."
+________________________________________
+Edge cases — must test these
+What to do	Expected result
+Say nothing / stay silent	Silence detected, skips sending, says nothing, just listens again
+Whisper very quietly	Either transcribes correctly or says "I could not understand"
+Speak with heavy background noise	Should still transcribe if voice is louder than noise
+Say a correct sentence with no mistakes	Practice: repeats it back. Learning: "Great job! No mistakes found."
+Say "exit" clearly	Plays goodbye message, ESP32 stops looping
+Say "I want to quit"	Should trigger exit (contains "quit")
+Say "please stop"	Should trigger exit (contains "stop")
+________________________________________
+Stress tests
+1.	Speak a very long sentence — "Yesterday I go to the market with my friend and we buyed many things and then we was waiting for the bus but it did not came so we decided to walk back to our home."
+2.	Speak very fast
+3.	Speak very slowly with long pauses between words
+4.	Speak right at the start before "Please speak now." finishes playing — check it still records properly
+________________________________________
+Server stability
+1.	Run 10 rounds back to back without stopping — check server doesn't crash or slow down
+2.	Disconnect your PC WiFi mid-session — check ESP32 reconnects and continues
+3.	Kill esp32_server.py while ESP32 is running — check ESP32 handles the connection failure gracefully and doesn't freeze
+________________________________________
+Start with the Practice Mode basic ones first since those are simplest to verify — you'll clearly hear whether the correction is right. Then move to Learning Mode once Practice is confirmed working.
+

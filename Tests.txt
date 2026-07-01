@@ -1,0 +1,37 @@
+Here are some good test sentences for both modes:
+
+---
+
+### Practice Mode
+These have common grammar mistakes a learner would make:
+
+1. "I goes to school every day."
+2. "She don't know the answer."
+3. "He have two brothers and one sister."
+4. "Yesterday I go to the market."
+5. "They was playing cricket in the ground."
+6. "I am knowing him since three years."
+7. "Please give me informations about this."
+8. "She is more better than him."
+
+---
+
+### Learning Mode
+These are slightly harder — more mistakes per sentence so the feedback is richer:
+
+1. "I did not went to school because I was not feeling good."
+2. "He don't have no money in his pocket."
+3. "Yesterday she buyed a new dress from market."
+4. "We was waiting since two hours for the bus."
+5. "He is very genius student in our class."
+6. "I am having headache since morning, can you gave me medicine?"
+
+---
+
+### Edge cases worth testing
+
+- **Complete silence** — say nothing, check if silence detection skips it
+- **Very short input** — just say "hello" — see if Whisper catches it
+- **Say "exit"** — should end the session cleanly
+- **Background noise only** — should be detected as silent and skipped
+

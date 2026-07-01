@@ -1,0 +1,117 @@
+EngliTut — ESP32 Wiring Guide
+==============================
+Hardware: HW-484 v0.2 mic, PAM8403 amp, 3 LEDs, 1 push button
+Last updated: April 2026
+
+
+COMPONENT 1: HW-484 v0.2 Microphone (Analog)
+----------------------------------------------
+HW-484 Pin    →   ESP32 Pin
+----------        ---------
+VCC           →   3.3V
+GND           →   GND
+AO / DO       →   GPIO 34   (analog input — ADC1 channel 6)
+
+Notes:
+- GPIO 34 is input-only on ESP32 — correct for ADC, do NOT connect anything else to it
+- ADC configured at 12-bit resolution, ADC_11db attenuation (handles 0–3.3V full swing)
+- HW-484 mid-rail sits around ~1.65V (≈ raw ADC value 2048), which maps to 128 in 8-bit PCM
+- The DO (digital output) pin is unused — connect AO (analog output) only
+
+
+COMPONENT 2: PAM8403 Amplifier (Analog)
+-----------------------------------------
+PAM8403 Pin   →   ESP32 / Power
+-----------       ---------------
+VCC           →   5V (VIN pin on ESP32, or USB 5V rail)
+GND           →   GND
+IN (Left/R)   →   GPIO 25  (DAC output)
+OUT           →   3.5mm jack → speaker
+
+Notes:
+- GPIO 25 is one of the two DAC pins on ESP32 (the other is GPIO 26)
+- dacWrite(25, value) sends 8-bit value (0–255) as analog voltage (0–3.3V)
+- Mid-rail silence value: dacWrite(25, 128) → ~1.65V → silent output
+- PAM8403 is AC-coupled on input — the DC offset doesn't matter, only the AC audio signal
+- Use a small speaker (4Ω or 8Ω) on the OUT → 3.5mm jack
+- PAM8403 VCC must be 5V — 3.3V is NOT enough for proper output power
+
+
+COMPONENT 3: LEDs (Status Indicators)
+---------------------------------------
+LED Color     GPIO    Resistor    →   GND     Meaning
+---------     ----    --------        ---     -------
+Red           GPIO 2  220Ω        →   GND     Recording in progress
+Yellow        GPIO 4  220Ω        →   GND     Processing (sending to server)
+Green         GPIO 5  220Ω        →   GND     Playing response / Ready
+
+Wiring for each LED:
+  ESP32 GPIO → [220Ω resistor] → LED Anode (+, longer leg) → LED Cathode (–, shorter leg) → GND
+
+Notes:
+- 220Ω is safe for 3.3V GPIO — limits current to ~15mA per LED
+- All three GPIOs are OUTPUT — configured in firmware via pinMode()
+- Do NOT connect LEDs directly to GPIO without resistor (will damage ESP32)
+
+
+COMPONENT 4: Push Button (Trigger)
+------------------------------------
+Button Pin    →   ESP32 Pin
+----------        ---------
+Leg 1         →   GPIO 15
+Leg 2         →   GND
+
+Notes:
+- Internal pull-up is enabled in firmware (INPUT_PULLUP)
+- When not pressed → GPIO 15 reads HIGH (3.3V via internal pull-up)
+- When pressed     → GPIO 15 reads LOW  (pulled to GND)
+- No external resistor needed — internal pull-up handles it
+- Use any standard momentary push button (tactile switch)
+
+
+POWER SUMMARY
+--------------
+ESP32          →   USB from PC (5V) — also provides 3.3V and 5V rails
+HW-484 VCC     →   3.3V rail on ESP32
+PAM8403 VCC    →   5V  rail on ESP32 (VIN pin) — MUST be 5V
+LEDs           →   Powered by GPIO pins (3.3V)
+Button         →   Pulls GPIO to GND — no separate power needed
+
+
+HOW IT WORKS (Full Flow)
+--------------------------
+1.  Power on → all 3 LEDs blink 3 times (startup self-test)
+2.  Yellow LED blinks while connecting to WiFi
+3.  Green LED lights briefly when WiFi connected and ready
+4.  All LEDs off → device is IDLE, waiting for button press
+
+5.  User presses button
+6.  RED LED on  → recording starts (10 seconds)
+7.  RED LED off → recording done
+
+8.  YELLOW LED on → audio sent to PC over WiFi via HTTP POST
+    PC runs: Whisper transcribe → LLM correct/analyze → gTTS
+    PC sends back raw 8-bit PCM audio bytes
+
+9.  YELLOW LED off → GREEN LED on → response plays through DAC → PAM8403 → speaker
+
+10. GREEN LED off → device returns to IDLE
+    Green LED blinks twice = ready for next sentence
+
+11. To end session: say "exit" while recording
+    Server detects the word → sends X-Session-End: true header
+    All 3 LEDs light up for 2 seconds → session ends
+    Press RESET button on ESP32 to start a new session
+
+
+PIN SUMMARY (Quick Reference)
+-------------------------------
+GPIO 34   →   HW-484 AO (mic analog input)      [ADC, input only]
+GPIO 25   →   PAM8403 IN (DAC audio output)      [DAC output]
+GPIO 2    →   Red LED    (recording)              [digital output]
+GPIO 4    →   Yellow LED (processing)             [digital output]
+GPIO 5    →   Green LED  (playing / ready)        [digital output]
+GPIO 15   →   Push button (trigger)               [digital input, pull-up]
+3.3V      →   HW-484 VCC
+5V (VIN)  →   PAM8403 VCC
+GND       →   HW-484 GND, PAM8403 GND, LED cathodes, Button leg 2
